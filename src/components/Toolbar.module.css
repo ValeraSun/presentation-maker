@@ -1,0 +1,68 @@
+.toolbar {
+	display: grid;
+	gap: 8px;
+	padding: 10px 16px;
+	border-bottom: 1px solid #dce1ed;
+	background: #fff;
+}
+
+.topRow,
+.actions,
+.tools {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	align-items: center;
+}
+
+.topRow {
+	justify-content: space-between;
+}
+
+.toolbar .title {
+	width: min(100%, 340px);
+	border-color: transparent;
+	padding: 6px 8px;
+	font-size: 19px;
+	font-weight: 600;
+}
+
+.toolbar .title:hover,
+.toolbar .title:focus {
+	border-color: #b7c3dc;
+}
+
+.tools {
+	padding: 4px 8px;
+	border-radius: 9px;
+	background: #e9eef8;
+}
+
+.tools button {
+	border-color: transparent;
+	background: transparent;
+}
+
+.toolbar .previewButton {
+	border-color: #314a86;
+	background: #314a86;
+	color: #fff;
+}
+
+.toolbar .previewButton:hover:not(:disabled) {
+	background: #263d75;
+}
+
+.pdfPages {
+	position: fixed;
+	top: 0;
+	left: 0;
+	z-index: -1;
+	pointer-events: none;
+}
+
+.pdfPages > div {
+	position: absolute;
+	top: 0;
+	left: 0;
+}

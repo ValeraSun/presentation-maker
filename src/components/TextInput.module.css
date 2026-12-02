@@ -1,0 +1,16 @@
+.input {
+	box-sizing: border-box;
+	min-width: 0;
+	max-width: 100%;
+	padding: 6px 10px;
+	border: 1px solid #cbd3e3;
+	border-radius: 7px;
+	background: white;
+	font: inherit;
+}
+
+.input[type="color"] {
+	width: 34px;
+	height: 30px;
+	padding: 3px;
+}

@@ -1,7 +1,7 @@
-import { addTextObject } from "./functions/objects.js";
-import { createPresentation } from "./functions/presentation.js";
-import { addSlide, setSlideBackgroundColor } from "./functions/slide.js";
-import type { Presentation } from "./types/presentation.js";
+import { addTextObject } from "@/functions/objects.js";
+import { createPresentation } from "@/functions/presentation.js";
+import { addSlide, setSlideBackgroundColor } from "@/functions/slide.js";
+import type { Presentation } from "@/types/presentation.js";
 
 function createTestPresentation(): Presentation {
 	let presentation = createPresentation("Тестовая презентация");
@@ -34,7 +34,7 @@ function createTestPresentation(): Presentation {
 
 	// Второй слайд
 	presentation = addSlide(presentation, "Список");
-	let slide2 = presentation.slides[2];
+	let slide2 = presentation.slides[1];
 	slide2 = setSlideBackgroundColor(slide2, "#ffffff");
 	slide2 = addTextObject(
 		slide2,
@@ -109,7 +109,11 @@ function createTestPresentation(): Presentation {
 		"#4caf50",
 	);
 
-	return presentation;
+	return {
+		...presentation,
+		activeSlideId: slide1.id,
+		slides: [slide1, slide2, slide3],
+	};
 }
 
 export { createTestPresentation };

@@ -1,0 +1,28 @@
+.preview {
+	--slide-width: 800px;
+	--slide-height: 450px;
+	position: relative;
+	display: block;
+	width: var(--slide-width);
+	height: var(--slide-height);
+	overflow: hidden;
+	background: white center / cover no-repeat;
+	line-height: normal;
+}
+
+.thumbnail {
+	box-shadow: 0 0 0 5px #cbd3e3;
+	zoom: 0.16;
+}
+
+.editable {
+	user-select: none;
+}
+
+.backgroundButton {
+	position: absolute;
+	inset: 0;
+	padding: 0;
+	border: 0;
+	background: transparent;
+}

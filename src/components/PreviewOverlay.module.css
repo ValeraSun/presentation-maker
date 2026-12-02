@@ -1,0 +1,28 @@
+.overlay {
+	position: fixed;
+	inset: 0;
+	display: grid;
+	grid-template-rows: minmax(0, 1fr) auto;
+	padding: 12px;
+	background: #202636;
+	color: white;
+}
+
+.slide {
+	display: flex;
+	overflow: auto;
+}
+
+.slide > * {
+	flex: none;
+	margin: auto;
+}
+
+.controls {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	padding-top: 12px;
+}

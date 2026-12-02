@@ -1,13 +1,14 @@
-import type { Presentation } from "../types/presentation.js";
+import type { Presentation } from "@/types/presentation.js";
 import { generateId } from "./id.js";
-import { isSlide } from "./slide.js";
+import { createDefaultSlide, isSlide } from "./slide.js";
 
 function createPresentation(name: string): Presentation {
+	const slide = createDefaultSlide("Слайд 1");
 	return {
 		id: generateId(),
-		activeSlideId: null,
+		activeSlideId: slide.id,
 		name: name,
-		slides: [],
+		slides: [slide],
 	};
 }
 
@@ -37,17 +38,27 @@ function isPresentation(object: unknown): object is Presentation {
 		typeof candidate?.id === "string" &&
 		typeof candidate?.name === "string" &&
 		Array.isArray(candidate?.slides) &&
-		candidate.slides.every(isSlide)
+		candidate.slides.every(isSlide) &&
+		(candidate.activeSlideId === null ||
+			candidate.slides.some((slide) => slide.id === candidate.activeSlideId))
 	);
 }
 
-function loadPresentation(json: string): Presentation | null {
-	const loaded = JSON.parse(json);
+function loadPresentation(
+	json: string,
+	onInvalid = () => createPresentation(""),
+): Presentation {
+	let loaded: unknown;
+	try {
+		loaded = JSON.parse(json);
+	} catch {
+		return onInvalid();
+	}
+
 	if (isPresentation(loaded)) {
 		return loaded;
-	} else {
-		return null;
 	}
+	return onInvalid();
 }
 
 export {

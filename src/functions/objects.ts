@@ -1,5 +1,34 @@
+import type { ImageObject, SlideObject, TextObject } from "@/types/objects.js";
 import type { Slide } from "@/types/slide.js";
 import { generateId } from "./id.js";
+
+function isSlideObject(value: unknown): value is SlideObject {
+	if (typeof value !== "object" || value === null) {
+		return false;
+	}
+
+	const object = value as Partial<
+		Record<keyof TextObject | keyof ImageObject, unknown>
+	>;
+	const coordinates = [object.x, object.y, object.width, object.height];
+	if (typeof object.id !== "string" || !coordinates.every(Number.isFinite)) {
+		return false;
+	}
+
+	switch (object.type) {
+		case "image":
+			return typeof object.src === "string";
+		case "text":
+			return (
+				typeof object.content === "string" &&
+				typeof object.fontFamily === "string" &&
+				Number.isFinite(object.fontSize) &&
+				typeof object.fontColor === "string"
+			);
+		default:
+			return false;
+	}
+}
 
 function addTextObject(
 	slide: Slide,
@@ -25,6 +54,14 @@ function addTextObject(
 		fontColor,
 	};
 	return { ...slide, objects: [...slide.objects, object] };
+}
+
+function addDefaultImageObject(
+	slide: Slide,
+	url: string,
+	size = { width: 300, height: 200 },
+): Slide {
+	return addImageObject(slide, url, 200, 150, size.width, size.height);
 }
 
 function addImageObject(
@@ -74,13 +111,11 @@ function moveObject(
 ): Slide {
 	const newObjects = [...slide.objects];
 
-	const object = newObjects.find((object) => object.id === objectId);
-	if (!object) {
+	const index = newObjects.findIndex((object) => object.id === objectId);
+	if (index === -1) {
 		return slide;
 	}
-
-	object.x = newX;
-	object.y = newY;
+	newObjects[index] = { ...newObjects[index], x: newX, y: newY };
 
 	return {
 		...slide,
@@ -96,13 +131,15 @@ function resizeObject(
 ): Slide {
 	const newObjects = [...slide.objects];
 
-	const object = newObjects.find((object) => object.id === objectId);
-	if (!object) {
+	const index = newObjects.findIndex((object) => object.id === objectId);
+	if (index === -1) {
 		return slide;
 	}
-
-	object.width = newWidth;
-	object.height = newHeight;
+	newObjects[index] = {
+		...newObjects[index],
+		width: newWidth,
+		height: newHeight,
+	};
 
 	return {
 		...slide,
@@ -119,14 +156,13 @@ function updateTextObjectStyle(
 ): Slide {
 	const newObjects = [...slide.objects];
 
-	const object = newObjects.find((object) => object.id === objectId);
+	const index = newObjects.findIndex((object) => object.id === objectId);
+	const object = newObjects[index];
 	if (object?.type !== "text") {
 		return slide;
 	}
 
-	object.fontFamily = fontFamily;
-	object.fontSize = fontSize;
-	object.fontColor = fontColor;
+	newObjects[index] = { ...object, fontFamily, fontSize, fontColor };
 
 	return {
 		...slide,
@@ -135,8 +171,10 @@ function updateTextObjectStyle(
 }
 
 export {
+	addDefaultImageObject,
 	addImageObject,
 	addTextObject,
+	isSlideObject,
 	moveObject,
 	removeObject,
 	resizeObject,

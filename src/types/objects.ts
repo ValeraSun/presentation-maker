@@ -21,4 +21,4 @@ type ImageObject = BaseSlideObject & {
 	src: string;
 };
 
-export type { SlideObject };
+export type { ImageObject, SlideObject, TextObject };

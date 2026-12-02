@@ -1,0 +1,18 @@
+.button {
+	padding: 6px 11px;
+	border: 1px solid #cbd3e3;
+	border-radius: 7px;
+	background: white;
+	color: #20252a;
+	font: inherit;
+	cursor: pointer;
+}
+
+.button:hover:not(:disabled) {
+	background: #edf2fb;
+}
+
+.button:disabled {
+	opacity: 0.5;
+	cursor: default;
+}
