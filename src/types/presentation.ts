@@ -1,9 +1,6 @@
-import type { Slide } from "./slide.js";
+import type { z } from "zod";
+import type { PresentationSchema } from "@/schemas/presentation.js";
 
-type Presentation = {
-	id: string;
-	name: string;
-	slides: Slide[];
-};
+type Presentation = z.infer<typeof PresentationSchema>;
 
 export type { Presentation };

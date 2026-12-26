@@ -1,5 +1,8 @@
-import { type ChangeEvent, useCallback, useRef } from "react";
-import { loadPresentation, savePresentation } from "@/functions/presentation.js";
+import { useNavigate } from "react-router-dom";
+import { savePresentation } from "@/functions/presentation.js";
+import { portableCopy } from "@/services/storage.js";
+import { notify, saveDocument } from "@/store/slices/serverSlice.js";
+import { ImportJson } from "./ImportJson.js";
 import { useAppDispatch, useAppSelector } from "@/store/hooks.js";
 import { getActiveSlideId, getCanUndo, getCanRedo } from "@/store/selectors.js";
 import { setActiveSlide, setPreviewMode } from "@/store/slices/editorSlice.js";
@@ -16,6 +19,7 @@ import styles from "./Toolbar.module.css";
 const objectUrlCleanupDelayMs = 1000;
 
 function Toolbar({ presentation }: { presentation: Presentation }) {
+	const navigate = useNavigate();
 	const dispatch = useAppDispatch();
 	const slideId = useAppSelector(getActiveSlideId);
 	const canUndo = useAppSelector(getCanUndo);
@@ -23,62 +27,38 @@ function Toolbar({ presentation }: { presentation: Presentation }) {
 	const slideIndex = presentation.slides.findIndex(
 		(slide) => slide.id === slideId,
 	);
-	const importRef = useRef<HTMLInputElement>(null);
 	const { pdfPresentation, pagesRef, startPdfExport } = usePdfExport();
-	const addImage = useCallback(
-		(source: string) => {
-			if (!slideId) {
-				return;
-			}
-
-			const image = new Image();
-			image.onload = () => {
-				dispatch(presentationActions.addImageObject({
-					slideId, src: source, width: image.naturalWidth, height: image.naturalHeight,
-				}));
-			};
-			image.onerror = () => window.alert("Не удалось открыть изображение.");
-			image.src = source;
+	const { saveStatus, saveRequest } = useAppSelector((state) => state.server);
+	const { inputRef, readImage, uploading } = useImageFile(
+		(src, width, height) => {
+			if (slideId)
+				dispatch(
+					presentationActions.addImageObject({ slideId, src, width, height }),
+				);
 		},
-		[dispatch, slideId],
 	);
-	const { inputRef, readImage } = useImageFile(addImage);
 
-	function save(): void {
-		const file = new Blob([savePresentation(presentation)], {
-			type: "application/json",
-		});
-		const url = URL.createObjectURL(file);
-		const link = document.createElement("a");
-		link.href = url;
-		link.download = `${presentation.name || "Презентация"}.json`;
-		link.click();
-		setTimeout(() => URL.revokeObjectURL(url), objectUrlCleanupDelayMs);
-	}
-
-	async function openPresentation(
-		event: ChangeEvent<HTMLInputElement>,
-	): Promise<void> {
-		const file = event.currentTarget.files?.[0];
-		event.currentTarget.value = "";
-		if (!file) {
-			return;
-		}
+	async function save() {
 		try {
-			const imported = loadPresentation(await file.text(), () => {
-				throw new Error("Недопустимый формат презентации");
+			const copy = await portableCopy(presentation);
+			const file = new Blob([savePresentation(copy)], {
+				type: "application/json",
 			});
-			dispatch(presentationActions.setPresentation(imported));
+			const url = URL.createObjectURL(file);
+			const link = document.createElement("a");
+			link.href = url;
+			link.download = `${presentation.name || "Презентация"}.json`;
+			link.click();
+			setTimeout(() => URL.revokeObjectURL(url), objectUrlCleanupDelayMs);
 		} catch {
-			window.alert(
-				"Не удалось открыть презентацию. Выберите сохранённый JSON-файл.",
-			);
+			dispatch(notify("Ошибка экспорта JSON"));
 		}
 	}
 
 	return (
 		<header className={styles.toolbar}>
 			<div className={styles.topRow}>
+				<Button text="← Мои презентации" onClick={() => navigate("/")} />
 				<TextInput
 					className={styles.title}
 					placeholder="Название презентации"
@@ -88,17 +68,22 @@ function Toolbar({ presentation }: { presentation: Presentation }) {
 					}
 				/>
 				<div className={styles.actions}>
-					<input
-						ref={importRef}
-						hidden
-						type="file"
-						accept=".json,application/json"
-						onChange={openPresentation}
-					/>
+					<span role="status">
+						{
+							{
+								saved: "Сохранено",
+								saving: "Сохранение…",
+								dirty: "Есть изменения",
+								error: "Ошибка сохранения",
+							}[saveStatus]
+						}
+					</span>
 					<Button
-						text="Открыть JSON"
-						onClick={() => importRef.current?.click()}
+						text={saveStatus === "error" ? "Повторить сохранение" : "Сохранить"}
+						disabled={!!saveRequest || saveStatus === "saved"}
+						onClick={() => dispatch(saveDocument(presentation))}
 					/>
+					<ImportJson disabled={saveStatus !== "saved"} />
 					<Button text="Экспорт JSON" onClick={save} />
 					<Button
 						text="Экспорт PDF"
@@ -175,8 +160,8 @@ function Toolbar({ presentation }: { presentation: Presentation }) {
 					onChange={readImage}
 				/>
 				<Button
-					text="+ Изображение"
-					disabled={!slideId}
+					text={uploading ? "Загрузка…" : "+ Изображение"}
+					disabled={!slideId || uploading}
 					onClick={() => inputRef.current?.click()}
 				/>
 			</div>

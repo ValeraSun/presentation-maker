@@ -1,10 +1,18 @@
 import { configureStore, type UnknownAction } from "@reduxjs/toolkit";
+import { authSlice, sessionChanged } from "./slices/authSlice.js";
 import { editorSlice, setActiveSlide } from "./slices/editorSlice.js";
 import { historySlice, redo, undo } from "./slices/historySlice.js";
 import {
 	presentationActions,
 	presentationSlice,
 } from "./slices/presentationSlice.js";
+import {
+	createDocument,
+	deleteDocument,
+	fetchDocument,
+	markDirty,
+	serverSlice,
+} from "./slices/serverSlice.js";
 
 const initialState = {
 	presentation: presentationSlice.getInitialState(),
@@ -12,9 +20,7 @@ const initialState = {
 	history: historySlice.getInitialState(),
 };
 
-type RootState = typeof initialState;
-
-function rootReducer(state = initialState, action: UnknownAction): RootState {
+function reduceEditor(state: typeof initialState, action: UnknownAction) {
 	let { presentation, editor, history } = state;
 	const { record, stepBack, stepForward } = historySlice.actions;
 
@@ -68,6 +74,50 @@ function rootReducer(state = initialState, action: UnknownAction): RootState {
 	}
 
 	return { presentation, editor, history };
+}
+
+const appState = {
+	...initialState,
+	auth: authSlice.getInitialState(),
+	server: serverSlice.getInitialState(),
+};
+type RootState = typeof appState;
+
+function rootReducer(state = appState, action: UnknownAction): RootState {
+	const auth = authSlice.reducer(state.auth, action);
+	if (sessionChanged.match(action) && auth.user?.id !== state.auth.user?.id) {
+		return { ...appState, auth };
+	}
+
+	let server = serverSlice.reducer(state.server, action);
+	if (
+		fetchDocument.fulfilled.match(action) &&
+		action.meta.requestId === state.server.request
+	) {
+		const loaded = reduceEditor(
+			initialState,
+			presentationActions.setPresentation(action.payload),
+		);
+		return { ...loaded, auth, server };
+	}
+	if (
+		(createDocument.fulfilled.match(action) ||
+			deleteDocument.fulfilled.match(action)) &&
+		action.meta.requestId === state.server.request
+	) {
+		return { ...initialState, auth, server };
+	}
+
+	const next = reduceEditor(state, action);
+	if (
+		next.presentation !== state.presentation &&
+		!presentationActions.setPresentation.match(action)
+	) {
+		server = serverSlice.reducer(server, markDirty());
+	}
+	if (next === state && auth === state.auth && server === state.server)
+		return state;
+	return { ...next, auth, server };
 }
 
 const store = configureStore({ reducer: rootReducer });

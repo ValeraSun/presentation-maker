@@ -1,3 +1,4 @@
+import { displayUrl } from "@/services/storage.js";
 import type { CSSProperties, MouseEvent, RefObject } from "react";
 import type { SlideObject } from "@/types/objects.js";
 import type { Background, Slide } from "@/types/slide.js";
@@ -22,7 +23,7 @@ function backgroundStyle(background: Background): CSSProperties {
 		case "color":
 			return { backgroundColor: background.color };
 		case "image":
-			return { backgroundImage: `url(${JSON.stringify(background.src)})` };
+			return { backgroundImage: `url(${JSON.stringify(displayUrl(background.src))})` };
 		case "gradient": {
 			const colors = background.colors.join(", ");
 			const gradient =

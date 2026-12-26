@@ -1,33 +1,11 @@
-import type { ImageObject, SlideObject, TextObject } from "@/types/objects.js";
+import type { SlideObject } from "@/types/objects.js";
 import type { Slide } from "@/types/slide.js";
 import { generateId } from "./id.js";
 
+import { ObjectSchema } from "@/schemas/presentation.js";
+
 function isSlideObject(value: unknown): value is SlideObject {
-	if (typeof value !== "object" || value === null) {
-		return false;
-	}
-
-	const object = value as Partial<
-		Record<keyof TextObject | keyof ImageObject, unknown>
-	>;
-	const coordinates = [object.x, object.y, object.width, object.height];
-	if (typeof object.id !== "string" || !coordinates.every(Number.isFinite)) {
-		return false;
-	}
-
-	switch (object.type) {
-		case "image":
-			return typeof object.src === "string";
-		case "text":
-			return (
-				typeof object.content === "string" &&
-				typeof object.fontFamily === "string" &&
-				Number.isFinite(object.fontSize) &&
-				typeof object.fontColor === "string"
-			);
-		default:
-			return false;
-	}
+	return ObjectSchema.safeParse(value).success;
 }
 
 function addTextObject(

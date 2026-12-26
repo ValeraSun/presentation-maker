@@ -1,3 +1,4 @@
+import { displayUrl } from "@/services/storage.js";
 import type { CSSProperties, MouseEvent } from "react";
 import type { SlideObject } from "@/types/objects.js";
 import styles from "./SlideObject.module.css";
@@ -39,7 +40,7 @@ function SlideObjectView({
 			<img
 				className={styles.content}
 				alt=""
-				src={object.src}
+				src={displayUrl(object.src)}
 				draggable={false}
 			/>
 		);

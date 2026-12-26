@@ -15,6 +15,7 @@ import {
 } from "@/store/slices/editorSlice.js";
 import { redo, undo } from "@/store/slices/historySlice.js";
 import { presentationActions as actions } from "@/store/slices/presentationSlice.js";
+import { fetchDocument, saveDocument } from "@/store/slices/serverSlice.js";
 
 function makeStore() {
 	const store = configureStore({ reducer: rootReducer });
@@ -138,4 +139,34 @@ it("replays serialized document edits with the same IDs on a different active sl
 		width: 90,
 		height: 40,
 	});
+});
+
+it("keeps edits dirty when an earlier save completes and preserves undo", () => {
+	const store = makeStore();
+	store.dispatch(actions.renamePresentation("Первое"));
+	const first = store.getState().presentation;
+	store.dispatch(saveDocument.pending("save", first));
+	store.dispatch(actions.renamePresentation("Второе"));
+	store.dispatch(saveDocument.fulfilled(undefined, "save", first));
+	expect(store.getState().server.saveStatus).toBe("dirty");
+	const next = store.getState().presentation;
+	store.dispatch(saveDocument.pending("retry", next));
+	store.dispatch(saveDocument.fulfilled(undefined, "retry", next));
+	expect(store.getState().server.saveStatus).toBe("saved");
+	store.dispatch(undo());
+	expect(store.getState().presentation).toEqual(first);
+	expect(store.getState().server.saveStatus).toBe("dirty");
+});
+
+it("ignores stale responses when opening another presentation", () => {
+	const store = makeStore();
+	store.dispatch(actions.renamePresentation("Черновик"));
+	const latest = createTestPresentation();
+	store.dispatch(fetchDocument.pending("old", "a"));
+	store.dispatch(fetchDocument.pending("new", latest.id));
+	store.dispatch(fetchDocument.fulfilled(latest, "new", latest.id));
+	store.dispatch(fetchDocument.fulfilled(createTestPresentation(), "old", "a"));
+	expect(store.getState().presentation).toEqual(latest);
+	expect(store.getState().server.saveStatus).toBe("saved");
+	expect(store.getState().history).toEqual({ past: [], future: [] });
 });

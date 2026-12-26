@@ -1,24 +1,12 @@
-type SlideObject = TextObject | ImageObject;
+import type { z } from "zod";
+import type {
+	ImageSchema,
+	ObjectSchema,
+	TextSchema,
+} from "@/schemas/presentation.js";
 
-type BaseSlideObject = {
-	id: string;
-	x: number;
-	y: number;
-	width: number;
-	height: number;
-};
-
-type TextObject = BaseSlideObject & {
-	type: "text";
-	content: string;
-	fontFamily: string;
-	fontSize: number;
-	fontColor: string;
-};
-
-type ImageObject = BaseSlideObject & {
-	type: "image";
-	src: string;
-};
+type SlideObject = z.infer<typeof ObjectSchema>;
+type TextObject = z.infer<typeof TextSchema>;
+type ImageObject = z.infer<typeof ImageSchema>;
 
 export type { ImageObject, SlideObject, TextObject };

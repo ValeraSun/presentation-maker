@@ -1,6 +1,7 @@
+import { PresentationSchema } from "@/schemas/presentation.js";
 import type { Presentation } from "@/types/presentation.js";
 import { generateId } from "./id.js";
-import { createDefaultSlide, isSlide } from "./slide.js";
+import { createDefaultSlide } from "./slide.js";
 
 function createPresentation(name: string): Presentation {
 	const slide = createDefaultSlide("Слайд 1");
@@ -29,20 +30,8 @@ function savePresentation(presentation: Presentation): string {
 	});
 }
 
-function isPresentation(object: unknown): object is Presentation {
-	const candidate = object as
-		| Partial<Record<keyof Presentation, unknown>>
-		| null
-		| undefined;
-
-	return (
-		typeof candidate === "object" &&
-		candidate !== null &&
-		typeof candidate?.id === "string" &&
-		typeof candidate?.name === "string" &&
-		Array.isArray(candidate?.slides) &&
-		candidate.slides.every(isSlide)
-	);
+function isPresentation(value: unknown): value is Presentation {
+	return PresentationSchema.safeParse(value).success;
 }
 
 function loadPresentation(
@@ -56,10 +45,8 @@ function loadPresentation(
 		return onInvalid();
 	}
 
-	if (isPresentation(loaded)) {
-		return { id: loaded.id, name: loaded.name, slides: loaded.slides };
-	}
-	return onInvalid();
+	const result = PresentationSchema.safeParse(loaded);
+	return result.success ? result.data : onInvalid();
 }
 
 export {

@@ -23,7 +23,7 @@ function BackgroundPanel({ slide }: { slide: Slide }) {
 		gradient?.colors[1] ?? "#809ddd",
 	);
 	const [angle, setAngle] = useState(gradient?.angle ?? 180);
-	const { inputRef, readImage } = useImageFile((source) => {
+	const { inputRef, readImage, uploading } = useImageFile((source) => {
 		changeBackground({ type: "image", src: source });
 	});
 
@@ -58,7 +58,8 @@ function BackgroundPanel({ slide }: { slide: Slide }) {
 					onChange={readImage}
 				/>
 				<Button
-					text="Добавить фоновое изображение"
+					text={uploading ? "Загрузка…" : "Добавить фоновое изображение"}
+					disabled={uploading}
 					onClick={() => inputRef.current?.click()}
 				/>
 				<Button
