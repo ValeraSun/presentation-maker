@@ -14,7 +14,7 @@ import {
 } from "../functions/slide.js";
 
 describe("createPresentation", () => {
-	it("creates a named presentation with its first slide selected", () => {
+	it("creates a named presentation with a first slide", () => {
 		const presentation = createPresentation("Презентация");
 
 		expect(presentation.id).toBeTruthy();
@@ -25,7 +25,6 @@ describe("createPresentation", () => {
 			background: { type: "none" },
 			objects: [],
 		});
-		expect(presentation.activeSlideId).toBe(presentation.slides[0].id);
 	});
 
 	it("accepts an empty name and creates independent slide data", () => {
@@ -51,7 +50,7 @@ describe("createPresentation", () => {
 });
 
 describe("updatePresentationName", () => {
-	it("changes the name and keeps the slide list and active slide", () => {
+	it("changes the name and keeps the slide list", () => {
 		const presentation = createPresentation("До");
 		const original = structuredClone(presentation);
 
@@ -96,7 +95,6 @@ describe("savePresentation", () => {
 		const presentation = {
 			...createPresentation("Сохранение"),
 			slides: [slide],
-			activeSlideId: slide.id,
 		};
 		const original = structuredClone(presentation);
 
@@ -106,8 +104,8 @@ describe("savePresentation", () => {
 		expect(presentation).toEqual(original);
 	});
 
-	it("serializes a presentation without slides or an active slide", () => {
-		const presentation = { id: "p", name: "", slides: [], activeSlideId: null };
+	it("serializes a presentation without slides", () => {
+		const presentation = { id: "p", name: "", slides: [] };
 		const original = structuredClone(presentation);
 
 		expect(JSON.parse(savePresentation(presentation))).toEqual(original);
@@ -152,7 +150,6 @@ describe("loadPresentation", () => {
 		const presentation = {
 			...createPresentation("Загрузка"),
 			slides: [first, second, third],
-			activeSlideId: first.id,
 		};
 		const original = structuredClone(presentation);
 		const json = savePresentation(presentation);
@@ -170,7 +167,6 @@ describe("loadPresentation", () => {
 			id: "p",
 			name: "Пустая",
 			slides: [],
-			activeSlideId: null,
 		};
 		const original = structuredClone(presentation);
 
@@ -178,18 +174,14 @@ describe("loadPresentation", () => {
 		expect(presentation).toEqual(original);
 	});
 
-	it("keeps the active slide unset when loading existing slides without a selection", () => {
-		const presentation = {
-			...createPresentation("Без выбора"),
-			activeSlideId: null,
+	it("imports legacy files without persisting the old selection", () => {
+		const presentation = createPresentation("Архив");
+		const legacy = {
+			...presentation,
+			activeSlideId: presentation.slides[0].id,
 		};
-		const original = structuredClone(presentation);
-
-		const loaded = loadPresentation(savePresentation(presentation));
-
-		expect(loaded.slides).toEqual(original.slides);
-		expect(loaded.activeSlideId).toBeNull();
-		expect(presentation).toEqual(original);
+		expect(loadPresentation(JSON.stringify(legacy))).toEqual(presentation);
+		expect(JSON.parse(savePresentation(legacy))).toEqual(presentation);
 	});
 
 	it("uses the fallback for malformed JSON or invalid model data", () => {
@@ -201,7 +193,7 @@ describe("loadPresentation", () => {
 			"{",
 			"null",
 			"[]",
-			'{"id":"p","name":"P","slides":[]}',
+			'{"id":"p","name":"P","slides":null}',
 		]) {
 			expect(loadPresentation(json, () => fallback)).toBe(fallback);
 		}
@@ -216,7 +208,7 @@ describe("loadPresentation", () => {
 describe("isPresentation", () => {
 	it("accepts a populated or empty presentation without modifying the input", () => {
 		const populated = createPresentation("Презентация");
-		const empty = { ...populated, slides: [], activeSlideId: null };
+		const empty = { ...populated, slides: [] };
 		const original = structuredClone([populated, empty]);
 
 		expect(isPresentation(populated)).toBe(true);
@@ -224,7 +216,7 @@ describe("isPresentation", () => {
 		expect([populated, empty]).toEqual(original);
 	});
 
-	it("rejects malformed fields, slides and references to unknown slides", () => {
+	it("rejects malformed fields and slides", () => {
 		const presentation = createPresentation("Презентация");
 		const invalidValues = [
 			null,
@@ -233,7 +225,6 @@ describe("isPresentation", () => {
 			{ ...presentation, name: null },
 			{ ...presentation, slides: undefined },
 			{ ...presentation, slides: [{ id: "slide", name: "Неполный слайд" }] },
-			{ ...presentation, activeSlideId: "missing" },
 		];
 		const original = structuredClone(invalidValues);
 

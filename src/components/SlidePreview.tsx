@@ -5,6 +5,7 @@ import { SlideObjectView } from "./SlideObject.js";
 import styles from "./SlidePreview.module.css";
 
 type SlideEditing = {
+	zoom: number;
 	canvasRef: RefObject<HTMLDivElement | null>;
 	selectedIds: string[];
 	onSelect: (object: SlideObject, event: MouseEvent<HTMLButtonElement>) => void;
@@ -64,7 +65,7 @@ function SlidePreview({
 		<div
 			ref={editing.canvasRef}
 			className={`${className} ${styles.editable}`}
-			style={style}
+			style={{ ...style, zoom: editing.zoom }}
 		>
 			<button
 				className={styles.backgroundButton}

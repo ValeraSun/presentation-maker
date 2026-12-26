@@ -40,9 +40,10 @@ function addTextObject(
 	fontFamily: string,
 	fontSize: number,
 	fontColor: string,
+	id = generateId(),
 ): Slide {
 	const object = {
-		id: generateId(),
+		id,
 		x,
 		y,
 		width,
@@ -60,8 +61,9 @@ function addDefaultImageObject(
 	slide: Slide,
 	url: string,
 	size = { width: 300, height: 200 },
+	id = generateId(),
 ): Slide {
-	return addImageObject(slide, url, 200, 150, size.width, size.height);
+	return addImageObject(slide, url, 200, 150, size.width, size.height, id);
 }
 
 function addImageObject(
@@ -71,9 +73,10 @@ function addImageObject(
 	y: number,
 	width: number,
 	height: number,
+	id = generateId(),
 ): Slide {
 	const object = {
-		id: generateId(),
+		id,
 		x,
 		y,
 		width,

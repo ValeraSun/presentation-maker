@@ -1,5 +1,6 @@
-import { createPortal } from "react-dom";
-import { selectSlide } from "@/editor.js";
+import { useAppDispatch, useAppSelector } from "@/store/hooks.js";
+import { getActiveSlideId } from "@/store/selectors.js";
+import { setActiveSlide } from "@/store/slices/editorSlice.js";
 import type { Presentation } from "@/types/presentation.js";
 import { Button } from "./Button.js";
 import styles from "./PreviewOverlay.module.css";
@@ -11,12 +12,10 @@ type PreviewOverlayProps = {
 };
 
 function PreviewOverlay({ presentation, onClose }: PreviewOverlayProps) {
-	const container = document.getElementById("preview");
-	if (!container) {
-		return null;
-	}
+	const dispatch = useAppDispatch();
+	const activeSlideId = useAppSelector(getActiveSlideId);
 
-	const { slides, activeSlideId } = presentation;
+	const { slides } = presentation;
 	const index = Math.max(
 		0,
 		slides.findIndex((slide) => slide.id === activeSlideId),
@@ -26,11 +25,11 @@ function PreviewOverlay({ presentation, onClose }: PreviewOverlayProps) {
 	function goToSlide(index: number): void {
 		const target = slides[index];
 		if (target) {
-			selectSlide(target.id);
+			dispatch(setActiveSlide(target.id));
 		}
 	}
 
-	return createPortal(
+	return (
 		<section className={styles.overlay}>
 			<div className={styles.slide}>
 				{slide && <SlidePreview slide={slide} />}
@@ -51,8 +50,7 @@ function PreviewOverlay({ presentation, onClose }: PreviewOverlayProps) {
 				/>
 				<Button text="Закрыть" onClick={onClose} />
 			</div>
-		</section>,
-		container,
+		</section>
 	);
 }
 

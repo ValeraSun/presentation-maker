@@ -1,17 +1,18 @@
 import { useEffect, useState } from "react";
-import { dispatch, updateSlide } from "@/editor.js";
-import {
-	clearSlideBackground,
-	setSlideBackgroundColor,
-	setSlideBackgroundGradient,
-	setSlideBackgroundImage,
-} from "@/functions/slide.js";
+import { useAppDispatch } from "@/store/hooks.js";
+import { presentationActions } from "@/store/slices/presentationSlice.js";
 import { useImageFile } from "@/hooks/useImageFile.js";
-import type { GradientKind, Slide } from "@/types/slide.js";
+import type { Background, GradientKind, Slide } from "@/types/slide.js";
 import { Button } from "./Button.js";
 import styles from "./SlideProperties.module.css";
 
 function BackgroundPanel({ slide }: { slide: Slide }) {
+	const dispatch = useAppDispatch();
+	function changeBackground(background: Background) {
+		dispatch(
+			presentationActions.setBackground({ slideId: slide.id, background }),
+		);
+	}
 	const background = slide.background;
 	const gradient = background.type === "gradient" ? background : undefined;
 	const [kind, setKind] = useState<GradientKind>(gradient?.kind ?? "linear");
@@ -23,9 +24,7 @@ function BackgroundPanel({ slide }: { slide: Slide }) {
 	);
 	const [angle, setAngle] = useState(gradient?.angle ?? 180);
 	const { inputRef, readImage } = useImageFile((source) => {
-		dispatch(updateSlide, slide.id, (current) =>
-			setSlideBackgroundImage(current, source),
-		);
+		changeBackground({ type: "image", src: source });
 	});
 
 	useEffect(() => {
@@ -47,9 +46,7 @@ function BackgroundPanel({ slide }: { slide: Slide }) {
 						value={background.type === "color" ? background.color : "#ffffff"}
 						onChange={(event) => {
 							const color = event.currentTarget.value;
-							dispatch(updateSlide, slide.id, (current) =>
-								setSlideBackgroundColor(current, color),
-							);
+							changeBackground({ type: "color", color });
 						}}
 					/>
 				</label>
@@ -66,21 +63,19 @@ function BackgroundPanel({ slide }: { slide: Slide }) {
 				/>
 				<Button
 					text="Убрать фон"
-					onClick={() => dispatch(updateSlide, slide.id, clearSlideBackground)}
+					onClick={() => changeBackground({ type: "none" })}
 				/>
 			</div>
 			<form
 				className={styles.row}
 				onSubmit={(event) => {
 					event.preventDefault();
-					dispatch(updateSlide, slide.id, (current) =>
-						setSlideBackgroundGradient(
-							current,
-							[firstColor, secondColor],
-							kind === "linear" ? angle : undefined,
-							kind,
-						),
-					);
+					changeBackground({
+						type: "gradient",
+						colors: [firstColor, secondColor],
+						kind,
+						angle: kind === "linear" ? angle : null,
+					});
 				}}
 			>
 				<label>

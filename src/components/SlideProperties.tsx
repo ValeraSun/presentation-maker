@@ -1,6 +1,6 @@
 import { type SubmitEvent, useState } from "react";
-import { dispatch, updateSlide } from "@/editor.js";
-import { addTextObject } from "@/functions/objects.js";
+import { useAppDispatch } from "@/store/hooks.js";
+import { presentationActions } from "@/store/slices/presentationSlice.js";
 import type { TextObject } from "@/types/objects.js";
 import type { Slide } from "@/types/slide.js";
 import { BackgroundPanel } from "./BackgroundPanel.js";
@@ -18,6 +18,7 @@ function SlideProperties({
 	hasSelection: boolean;
 	textObject?: TextObject;
 }) {
+	const dispatch = useAppDispatch();
 	const [showBackground, setShowBackground] = useState(true);
 	function addText(event: SubmitEvent<HTMLFormElement>): void {
 		event.preventDefault();
@@ -28,9 +29,7 @@ function SlideProperties({
 			return;
 		}
 
-		dispatch(updateSlide, slide.id, (item) =>
-			addTextObject(item, text, 50, 50, 400, 80, "Arial", 24, "#222222"),
-		);
+		dispatch(presentationActions.addTextObject(slide.id, text));
 		form.reset();
 	}
 

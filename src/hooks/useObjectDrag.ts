@@ -1,11 +1,17 @@
 import { useEffect, useRef, useState } from "react";
-import { dispatch, updateSlide } from "@/editor.js";
-import { moveObject, resizeObject } from "@/functions/objects.js";
+import { useAppDispatch } from "@/store/hooks.js";
+import {
+	moveObjects,
+	presentationActions,
+	type Position,
+	type Resize,
+} from "@/store/slices/presentationSlice.js";
+import { resizeObject } from "@/functions/objects.js";
 import type { SlideObject } from "@/types/objects.js";
 import type { Slide } from "@/types/slide.js";
 
 type Point = { x: number; y: number };
-type ObjectChange = (slide: Slide) => Slide;
+type ObjectChange = { positions: Position[] } | Resize;
 type Drag = {
 	canvas: HTMLElement;
 	start: Point;
@@ -16,7 +22,10 @@ type Drag = {
 
 function slidePoint(event: MouseEvent, canvas: HTMLElement): Point {
 	const bounds = canvas.getBoundingClientRect();
-	return { x: event.clientX - bounds.left, y: event.clientY - bounds.top };
+	return {
+		x: ((event.clientX - bounds.left) * canvas.clientWidth) / bounds.width,
+		y: ((event.clientY - bounds.top) * canvas.clientHeight) / bounds.height,
+	};
 }
 
 function limitMovement(
@@ -58,33 +67,27 @@ function changeForDrag(drag: Drag, point: Point): ObjectChange | null {
 		if (offset.x === 0 && offset.y === 0) {
 			return null;
 		}
-		return (slide) =>
-			target.objects.reduce(
-				(current, object) =>
-					moveObject(
-						current,
-						object.id,
-						object.x + offset.x,
-						object.y + offset.y,
-					),
-				slide,
-			);
+		return {
+			positions: target.objects.map((object) => ({
+				objectId: object.id,
+				x: object.x + offset.x,
+				y: object.y + offset.y,
+			})),
+		};
 	}
 
 	const { object } = target;
-	return (slide) =>
-		resizeObject(
-			slide,
-			object.id,
-			Math.max(30, object.width + dx),
-			Math.max(30, object.height + dy),
-		);
+	const width = Math.max(30, object.width + dx);
+	const height = Math.max(30, object.height + dy);
+	if (width === object.width && height === object.height) return null;
+	return { objectId: object.id, width, height };
 }
 
 function useObjectDrag(slideId: string | undefined) {
+	const dispatch = useAppDispatch();
 	const drag = useRef<Drag | null>(null);
 	const moved = useRef(false);
-	const [previewChange, setPreviewChange] = useState<ObjectChange | null>(null);
+	const [preview, setPreviewChange] = useState<ObjectChange | null>(null);
 
 	useEffect(() => {
 		function handleMove(event: MouseEvent): void {
@@ -95,7 +98,7 @@ function useObjectDrag(slideId: string | undefined) {
 					moved.current = true;
 				}
 				const change = changeForDrag(current, point);
-				setPreviewChange(() => change);
+				setPreviewChange(change);
 			}
 		}
 
@@ -110,7 +113,11 @@ function useObjectDrag(slideId: string | undefined) {
 			drag.current = null;
 			setPreviewChange(null);
 			if (slideId && moved.current && change) {
-				dispatch(updateSlide, slideId, change);
+				if ("positions" in change) {
+					dispatch(presentationActions.moveObjects({ slideId, ...change }));
+				} else {
+					dispatch(presentationActions.resizeObject({ slideId, ...change }));
+				}
 			}
 		}
 
@@ -127,7 +134,7 @@ function useObjectDrag(slideId: string | undefined) {
 			document.removeEventListener("mouseup", handleUp);
 			window.removeEventListener("blur", cancelDrag);
 		};
-	}, [slideId]);
+	}, [dispatch, slideId]);
 
 	function startDrag(
 		event: MouseEvent,
@@ -138,7 +145,16 @@ function useObjectDrag(slideId: string | undefined) {
 	}
 
 	return {
-		previewChange,
+		previewChange(slide: Slide) {
+			if (!preview) return slide;
+			if ("positions" in preview) return moveObjects(slide, preview.positions);
+			return resizeObject(
+				slide,
+				preview.objectId,
+				preview.width,
+				preview.height,
+			);
+		},
 		startDrag,
 		hasDragged: () => moved.current,
 		resetDragged: () => {

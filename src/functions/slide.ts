@@ -48,9 +48,9 @@ function isSlide(object: unknown): object is Slide {
 	);
 }
 
-function createDefaultSlide(slideName: string): Slide {
+function createDefaultSlide(slideName: string, id = generateId()): Slide {
 	return {
-		id: generateId(),
+		id,
 		name: slideName,
 		background: { type: "none" },
 		objects: [],
@@ -60,13 +60,14 @@ function createDefaultSlide(slideName: string): Slide {
 function addSlide(
 	presentation: Presentation,
 	slideName?: string,
+	id = generateId(),
 ): Presentation {
 	const newSlide = createDefaultSlide(
 		slideName || `Слайд ${presentation.slides.length + 1}`,
+		id,
 	);
 	return {
 		...presentation,
-		activeSlideId: newSlide.id,
 		slides: [...presentation.slides, newSlide],
 	};
 }
@@ -81,15 +82,8 @@ function removeSlides(
 		(slide) => !removeSet.has(slide.id),
 	);
 
-	return {
-		...presentation,
-		slides: newSlides,
-		activeSlideId: newSlides.some(
-			(slide) => slide.id === presentation.activeSlideId,
-		)
-			? presentation.activeSlideId
-			: (newSlides[0]?.id ?? null),
-	};
+	if (newSlides.length === presentation.slides.length) return presentation;
+	return { ...presentation, slides: newSlides };
 }
 
 function moveSlide(
@@ -121,22 +115,10 @@ function moveSlide(
 	};
 }
 
-function setActiveSlide(
-	presentation: Presentation,
-	slideId: string,
-): Presentation {
-	if (!presentation.slides.some((slide) => slide.id === slideId)) {
-		return presentation;
-	}
-	return {
-		...presentation,
-		activeSlideId: slideId,
-	};
-}
-
 function duplicateSlide(
 	presentation: Presentation,
 	slideId: string,
+	copyId = generateId(),
 ): Presentation {
 	const newSlides = [...presentation.slides];
 
@@ -146,7 +128,7 @@ function duplicateSlide(
 	}
 
 	const duplicate = structuredClone(newSlides[originalIndex]);
-	duplicate.id = generateId();
+	duplicate.id = copyId;
 
 	newSlides.splice(originalIndex + 1, 0, duplicate);
 
@@ -210,7 +192,6 @@ export {
 	isSlide,
 	moveSlide,
 	removeSlides,
-	setActiveSlide,
 	setSlideBackgroundColor,
 	setSlideBackgroundGradient,
 	setSlideBackgroundImage,

@@ -111,7 +111,6 @@ function createTestPresentation(): Presentation {
 
 	return {
 		...presentation,
-		activeSlideId: slide1.id,
 		slides: [slide1, slide2, slide3],
 	};
 }

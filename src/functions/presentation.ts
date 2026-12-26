@@ -6,7 +6,6 @@ function createPresentation(name: string): Presentation {
 	const slide = createDefaultSlide("Слайд 1");
 	return {
 		id: generateId(),
-		activeSlideId: slide.id,
 		name: name,
 		slides: [slide],
 	};
@@ -23,7 +22,11 @@ function updatePresentationName(
 }
 
 function savePresentation(presentation: Presentation): string {
-	return JSON.stringify(presentation);
+	return JSON.stringify({
+		id: presentation.id,
+		name: presentation.name,
+		slides: presentation.slides,
+	});
 }
 
 function isPresentation(object: unknown): object is Presentation {
@@ -38,9 +41,7 @@ function isPresentation(object: unknown): object is Presentation {
 		typeof candidate?.id === "string" &&
 		typeof candidate?.name === "string" &&
 		Array.isArray(candidate?.slides) &&
-		candidate.slides.every(isSlide) &&
-		(candidate.activeSlideId === null ||
-			candidate.slides.some((slide) => slide.id === candidate.activeSlideId))
+		candidate.slides.every(isSlide)
 	);
 }
 
@@ -56,7 +57,7 @@ function loadPresentation(
 	}
 
 	if (isPresentation(loaded)) {
-		return loaded;
+		return { id: loaded.id, name: loaded.name, slides: loaded.slides };
 	}
 	return onInvalid();
 }

@@ -1,14 +1,18 @@
-import { dispatch, selectSlide } from "@/editor.js";
-import { removeSlides } from "@/functions/slide.js";
+import { useAppDispatch, useAppSelector } from "@/store/hooks.js";
+import { getActiveSlideId } from "@/store/selectors.js";
+import { setActiveSlide } from "@/store/slices/editorSlice.js";
+import { presentationActions } from "@/store/slices/presentationSlice.js";
 import type { Presentation } from "@/types/presentation.js";
 import { Button } from "./Button.js";
 import styles from "./SlideList.module.css";
 import { SlidePreview } from "./SlidePreview.js";
 
 function SlideList({ presentation }: { presentation: Presentation }) {
+	const dispatch = useAppDispatch();
+	const activeSlideId = useAppSelector(getActiveSlideId);
 	function remove(id: string): void {
 		if (window.confirm("Удалить слайд?")) {
-			dispatch(removeSlides, [id]);
+			dispatch(presentationActions.removeSlides([id]));
 		}
 	}
 
@@ -21,8 +25,8 @@ function SlideList({ presentation }: { presentation: Presentation }) {
 						<button
 							type="button"
 							className={styles.slide}
-							data-active={presentation.activeSlideId === slide.id}
-							onClick={() => selectSlide(slide.id)}
+							data-active={activeSlideId === slide.id}
+							onClick={() => dispatch(setActiveSlide(slide.id))}
 							onContextMenu={(event) => {
 								event.preventDefault();
 								remove(slide.id);

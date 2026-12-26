@@ -7,7 +7,6 @@ import {
 	isSlide,
 	moveSlide,
 	removeSlides,
-	setActiveSlide,
 	setSlideBackgroundColor,
 	setSlideBackgroundGradient,
 	setSlideBackgroundImage,
@@ -23,7 +22,7 @@ function makePresentation(): Presentation {
 	return {
 		id: "p",
 		name: "Презентация",
-		activeSlideId: "b",
+
 		slides: [makeSlide("a"), makeSlide("b"), makeSlide("c")],
 	};
 }
@@ -119,7 +118,7 @@ describe("isSlide", () => {
 });
 
 describe("addSlide", () => {
-	it("appends a named slide and makes it active", () => {
+	it("appends a named slide", () => {
 		const presentation = makePresentation();
 		const original = structuredClone(presentation);
 
@@ -128,7 +127,7 @@ describe("addSlide", () => {
 
 		expect(updated.slides.slice(0, 3)).toEqual(original.slides);
 		expect(added).toMatchObject({ name: "Итоги", objects: [] });
-		expect(updated.activeSlideId).toBe(added.id);
+
 		expect(presentation).toEqual(original);
 	});
 
@@ -141,11 +140,10 @@ describe("addSlide", () => {
 		expect(presentation).toEqual(original);
 	});
 
-	it("selects the first slide added to an empty presentation", () => {
+	it("adds the first slide to an empty presentation", () => {
 		const presentation: Presentation = {
 			...makePresentation(),
 			slides: [],
-			activeSlideId: null,
 		};
 		const original = structuredClone(presentation);
 
@@ -153,24 +151,24 @@ describe("addSlide", () => {
 
 		expect(updated.slides).toHaveLength(1);
 		expect(updated.slides[0].name).toBe("Слайд 1");
-		expect(updated.activeSlideId).toBe(updated.slides[0].id);
+
 		expect(presentation).toEqual(original);
 	});
 });
 
 describe("removeSlides", () => {
-	it("removes one slide and keeps the selected slide when it survives", () => {
+	it("removes one slide", () => {
 		const presentation = makePresentation();
 		const original = structuredClone(presentation);
 
 		const updated = removeSlides(presentation, ["a"]);
 
 		expect(updated.slides.map((slide) => slide.id)).toEqual(["b", "c"]);
-		expect(updated.activeSlideId).toBe("b");
+
 		expect(presentation).toEqual(original);
 	});
 
-	it("selects the first remaining slide when the active one is removed", () => {
+	it("removes multiple slides by ID", () => {
 		const presentation = makePresentation();
 		const original = structuredClone(presentation);
 		const ids = ["b", "c"];
@@ -178,12 +176,12 @@ describe("removeSlides", () => {
 		const updated = removeSlides(presentation, ids);
 
 		expect(updated.slides).toEqual([original.slides[0]]);
-		expect(updated.activeSlideId).toBe("a");
+
 		expect(presentation).toEqual(original);
 		expect(ids).toEqual(["b", "c"]);
 	});
 
-	it("clears the selection when every slide is removed and tolerates repeated or unknown IDs", () => {
+	it("removes every slide and tolerates repeated or unknown IDs", () => {
 		const presentation = makePresentation();
 		const original = structuredClone(presentation);
 
@@ -191,7 +189,6 @@ describe("removeSlides", () => {
 			{
 				...original,
 				slides: [],
-				activeSlideId: null,
 			},
 		);
 		expect(removeSlides(presentation, ["missing"])).toEqual(original);
@@ -200,14 +197,14 @@ describe("removeSlides", () => {
 });
 
 describe("moveSlide", () => {
-	it("moves a slide into the middle and keeps the active ID", () => {
+	it("moves a slide into the middle", () => {
 		const presentation = makePresentation();
 		const original = structuredClone(presentation);
 
 		const moved = moveSlide(presentation, "a", 1);
 
 		expect(moved.slides.map((slide) => slide.id)).toEqual(["b", "a", "c"]);
-		expect(moved.activeSlideId).toBe("b");
+
 		expect(presentation).toEqual(original);
 	});
 
@@ -234,27 +231,6 @@ describe("moveSlide", () => {
 	});
 });
 
-describe("setActiveSlide", () => {
-	it("updates only the selected ID and keeps the original presentation intact", () => {
-		const presentation = makePresentation();
-		const original = structuredClone(presentation);
-
-		const updated = setActiveSlide(presentation, "c");
-
-		expect(updated.activeSlideId).toBe("c");
-		expect(updated.slides).toBe(presentation.slides);
-		expect(presentation).toEqual(original);
-	});
-
-	it("ignores an unknown slide ID", () => {
-		const presentation = makePresentation();
-		const original = structuredClone(presentation);
-
-		expect(setActiveSlide(presentation, "missing")).toBe(presentation);
-		expect(presentation).toEqual(original);
-	});
-});
-
 describe("duplicateSlide", () => {
 	it("inserts a copy with a new ID immediately after the source", () => {
 		const presentation = makePresentation();
@@ -271,7 +247,7 @@ describe("duplicateSlide", () => {
 		]);
 		expect(copy.id).toBeTruthy();
 		expect(copy.id).not.toBe("b");
-		expect(duplicated.activeSlideId).toBe("b");
+
 		expect(presentation).toEqual(original);
 	});
 

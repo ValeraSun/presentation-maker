@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { dispatch, updateSlide } from "@/editor.js";
-import { updateTextObjectStyle } from "@/functions/objects.js";
+import { useAppDispatch } from "@/store/hooks.js";
+import { presentationActions } from "@/store/slices/presentationSlice.js";
 import type { TextObject } from "@/types/objects.js";
 import { Button } from "./Button.js";
 import styles from "./SlideProperties.module.css";
@@ -21,6 +21,7 @@ function TextStylePanel({
 	slideId: string;
 	object: TextObject;
 }) {
+	const dispatch = useAppDispatch();
 	const [fontFamily, setFontFamily] = useState(object.fontFamily);
 	const [fontSize, setFontSize] = useState(String(object.fontSize));
 	const [fontColor, setFontColor] = useState(object.fontColor);
@@ -39,8 +40,14 @@ function TextStylePanel({
 		) {
 			return;
 		}
-		dispatch(updateSlide, slideId, (slide) =>
-			updateTextObjectStyle(slide, object.id, family, size, color),
+		dispatch(
+			presentationActions.updateTextStyle({
+				slideId,
+				objectId: object.id,
+				fontFamily: family,
+				fontSize: size,
+				fontColor: color,
+			}),
 		);
 	}
 

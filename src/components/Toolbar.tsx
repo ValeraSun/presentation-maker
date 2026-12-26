@@ -1,12 +1,10 @@
 import { type ChangeEvent, useCallback, useRef } from "react";
-import { dispatch, setPreviewMode, updateSlide } from "@/editor.js";
-import { addDefaultImageObject } from "@/functions/objects.js";
-import {
-	loadPresentation,
-	savePresentation,
-	updatePresentationName,
-} from "@/functions/presentation.js";
-import { addSlide, duplicateSlide, moveSlide } from "@/functions/slide.js";
+import { loadPresentation, savePresentation } from "@/functions/presentation.js";
+import { useAppDispatch, useAppSelector } from "@/store/hooks.js";
+import { getActiveSlideId, getCanUndo, getCanRedo } from "@/store/selectors.js";
+import { setActiveSlide, setPreviewMode } from "@/store/slices/editorSlice.js";
+import { undo, redo } from "@/store/slices/historySlice.js";
+import { presentationActions } from "@/store/slices/presentationSlice.js";
 import { useImageFile } from "@/hooks/useImageFile.js";
 import { usePdfExport } from "@/hooks/usePdfExport.js";
 import type { Presentation } from "@/types/presentation.js";
@@ -17,22 +15,11 @@ import styles from "./Toolbar.module.css";
 
 const objectUrlCleanupDelayMs = 1000;
 
-type ToolbarProps = {
-	presentation: Presentation;
-	canUndo: boolean;
-	canRedo: boolean;
-	onUndo: () => void;
-	onRedo: () => void;
-};
-
-function Toolbar({
-	presentation,
-	canUndo,
-	canRedo,
-	onUndo,
-	onRedo,
-}: ToolbarProps) {
-	const slideId = presentation.activeSlideId;
+function Toolbar({ presentation }: { presentation: Presentation }) {
+	const dispatch = useAppDispatch();
+	const slideId = useAppSelector(getActiveSlideId);
+	const canUndo = useAppSelector(getCanUndo);
+	const canRedo = useAppSelector(getCanRedo);
 	const slideIndex = presentation.slides.findIndex(
 		(slide) => slide.id === slideId,
 	);
@@ -46,17 +33,14 @@ function Toolbar({
 
 			const image = new Image();
 			image.onload = () => {
-				dispatch(updateSlide, slideId, (slide) =>
-					addDefaultImageObject(slide, source, {
-						width: image.naturalWidth,
-						height: image.naturalHeight,
-					}),
-				);
+				dispatch(presentationActions.addImageObject({
+					slideId, src: source, width: image.naturalWidth, height: image.naturalHeight,
+				}));
 			};
 			image.onerror = () => window.alert("Не удалось открыть изображение.");
 			image.src = source;
 		},
-		[slideId],
+		[dispatch, slideId],
 	);
 	const { inputRef, readImage } = useImageFile(addImage);
 
@@ -84,7 +68,7 @@ function Toolbar({
 			const imported = loadPresentation(await file.text(), () => {
 				throw new Error("Недопустимый формат презентации");
 			});
-			dispatch(() => imported);
+			dispatch(presentationActions.setPresentation(imported));
 		} catch {
 			window.alert(
 				"Не удалось открыть презентацию. Выберите сохранённый JSON-файл.",
@@ -99,7 +83,9 @@ function Toolbar({
 					className={styles.title}
 					placeholder="Название презентации"
 					value={presentation.name}
-					onChange={(name) => dispatch(updatePresentationName, name)}
+					onChange={(name) =>
+						dispatch(presentationActions.renamePresentation(name))
+					}
 				/>
 				<div className={styles.actions}>
 					<input
@@ -113,7 +99,7 @@ function Toolbar({
 						text="Открыть JSON"
 						onClick={() => importRef.current?.click()}
 					/>
-					<Button text="Сохранить" onClick={save} />
+					<Button text="Экспорт JSON" onClick={save} />
 					<Button
 						text="Экспорт PDF"
 						disabled={!!pdfPresentation || presentation.slides.length === 0}
@@ -123,26 +109,47 @@ function Toolbar({
 						className={styles.previewButton}
 						text="Предпросмотр"
 						disabled={!!pdfPresentation || presentation.slides.length === 0}
-						onClick={() => setPreviewMode(true)}
+						onClick={() => dispatch(setPreviewMode(true))}
 					/>
 				</div>
 			</div>
 			<div className={styles.tools}>
-				<Button text="Отменить" disabled={!canUndo} onClick={onUndo} />
-				<Button text="Повторить" disabled={!canRedo} onClick={onRedo} />
-				<Button text="+ Слайд" onClick={() => dispatch(addSlide)} />
+				<Button
+					text="Отменить"
+					disabled={!canUndo}
+					onClick={() => dispatch(undo())}
+				/>
+				<Button
+					text="Повторить"
+					disabled={!canRedo}
+					onClick={() => dispatch(redo())}
+				/>
+				<Button
+					text="+ Слайд"
+					onClick={() => {
+						const action = presentationActions.addSlide();
+						dispatch(action);
+						dispatch(setActiveSlide(action.payload.slideId));
+					}}
+				/>
 				<Button
 					text="Дублировать слайд"
 					disabled={!slideId}
 					onClick={() => {
-						if (slideId) dispatch(duplicateSlide, slideId);
+						if (slideId) dispatch(presentationActions.duplicateSlide(slideId));
 					}}
 				/>
 				<Button
 					text="Слайд выше"
 					disabled={slideIndex <= 0}
 					onClick={() => {
-						if (slideId) dispatch(moveSlide, slideId, slideIndex - 1);
+						if (slideId)
+							dispatch(
+								presentationActions.moveSlide({
+									slideId,
+									newIndex: slideIndex - 1,
+								}),
+							);
 					}}
 				/>
 				<Button
@@ -151,7 +158,13 @@ function Toolbar({
 						slideIndex < 0 || slideIndex >= presentation.slides.length - 1
 					}
 					onClick={() => {
-						if (slideId) dispatch(moveSlide, slideId, slideIndex + 1);
+						if (slideId)
+							dispatch(
+								presentationActions.moveSlide({
+									slideId,
+									newIndex: slideIndex + 1,
+								}),
+							);
 					}}
 				/>
 				<input
